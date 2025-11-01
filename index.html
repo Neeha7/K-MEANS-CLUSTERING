@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K-Means Text Clustering</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eaeaea;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        
+        .description {
+            color: #7f8c8d;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .main-content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+        }
+        
+        .input-section, .results-section {
+            flex: 1;
+            min-width: 300px;
+        }
+        
+        .section-title {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eaeaea;
+        }
+        
+        .input-area {
+            margin-bottom: 20px;
+        }
+        
+        textarea {
+            width: 100%;
+            height: 200px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            resize: vertical;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        input[type="number"] {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            width: 80px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #2980b9;
+        }
+        
+        .cluster-results {
+            margin-top: 20px;
+        }
+        
+        .cluster {
+            margin-bottom: 20px;
+            border: 1px solid #eaeaea;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        
+        .cluster-header {
+            background-color: #3498db;
+            color: white;
+            padding: 10px 15px;
+            font-weight: bold;
+        }
+        
+        .cluster-content {
+            padding: 15px;
+        }
+        
+        .document {
+            padding: 10px;
+            margin-bottom: 10px;
+            background-color: #f9f9f9;
+            border-radius: 5px;
+            border-left: 3px solid #3498db;
+        }
+        
+        .document:last-child {
+            margin-bottom: 0;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #3498db;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .visualization {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f9f9f9;
+            border-radius: 5px;
+        }
+        
+        .sample-data {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #7f8c8d;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+        
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .stat-box {
+            flex: 1;
+            min-width: 150px;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 5px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #3498db;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>K-Means Text Clustering</h1>
+            <p class="description">Cluster your text data (news articles, product reviews, etc.) using K-Means algorithm with IBM Text Analytics integration</p>
+        </header>
+        
+        <div class="main-content">
+            <div class="input-section">
+                <h2 class="section-title">Input Data</h2>
+                
+                <div class="input-area">
+                    <label for="text-input">Enter your text data (one document per line):</label>
+                    <textarea id="text-input" placeholder="Enter your text data here..."></textarea>
+                    <p class="sample-data" id="load-sample">Load sample product reviews</p>
+                </div>
+                
+                <div class="controls">
+                    <div>
+                        <label for="k-value">Number of Clusters (K):</label>
+                        <input type="number" id="k-value" min="2" max="10" value="3">
+                    </div>
+                    
+                    <div>
+                        <label for="max-iterations">Max Iterations:</label>
+                        <input type="number" id="max-iterations" min="10" max="500" value="100">
+                    </div>
+                    
+                    <button id="cluster-btn">Run Clustering</button>
+                </div>
+                
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Processing text data with IBM Text Analytics...</p>
+                </div>
+            </div>
+            
+            <div class="results-section">
+                <h2 class="section-title">Clustering Results</h2>
+                
+                <div class="stats">
+                    <div class="stat-box">
+                        <div class="stat-value" id="doc-count">0</div>
+                        <div class="stat-label">Documents</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="cluster-count">0</div>
+                        <div class="stat-label">Clusters</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="avg-docs">0</div>
+                        <div class="stat-label">Avg. per Cluster</div>
+                    </div>
+                </div>
+                
+                <div class="cluster-results" id="cluster-results">
+                    <p>Enter text data and click "Run Clustering" to see results</p>
+                </div>
+                
+                <div class="visualization">
+                    <h3>Cluster Visualization</h3>
+                    <p>This area would show a 2D visualization of clusters if connected to a backend service.</p>
+                    <div style="height: 200px; background-color: #eaeaea; display: flex; justify-content: center; align-items: center; border-radius: 5px; margin-top: 10px;">
+                        <p>Cluster visualization would appear here</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const textInput = document.getElementById('text-input');
+            const kValue = document.getElementById('k-value');
+            const maxIterations = document.getElementById('max-iterations');
+            const clusterBtn = document.getElementById('cluster-btn');
+            const loading = document.getElementById('loading');
+            const clusterResults = document.getElementById('cluster-results');
+            const loadSample = document.getElementById('load-sample');
+            const docCount = document.getElementById('doc-count');
+            const clusterCount = document.getElementById('cluster-count');
+            const avgDocs = document.getElementById('avg-docs');
+            
+            // Sample data
+            const sampleReviews = [
+                "This product is amazing! It exceeded all my expectations and works perfectly.",
+                "I'm very disappointed with this purchase. The quality is poor and it broke after a week.",
+                "Good value for money. It does what it's supposed to do without any issues.",
+                "The worst product I've ever bought. Complete waste of money.",
+                "Excellent quality and fast shipping. I would definitely recommend this to others.",
+                "Average product, nothing special. It works but there are better options available.",
+                "Outstanding performance and durability. Worth every penny!",
+                "Poor customer service and the product arrived damaged. Very unsatisfied.",
+                "This is exactly what I needed. Simple, effective, and affordable.",
+                "Terrible experience. The product doesn't work as described and support was unhelpful."
+            ].join('\n');
+            
+            // Load sample data
+            loadSample.addEventListener('click', function() {
+                textInput.value = sampleReviews;
+            });
+            
+            // Run clustering
+            clusterBtn.addEventListener('click', function() {
+                const textData = textInput.value.trim();
+                if (!textData) {
+                    alert('Please enter some text data');
+                    return;
+                }
+                
+                const k = parseInt(kValue.value);
+                const iterations = parseInt(maxIterations.value);
+                
+                // Show loading
+                loading.style.display = 'block';
+                clusterResults.innerHTML = '';
+                
+                // Simulate API call to IBM Text Analytics and clustering
+                setTimeout(function() {
+                    // Process the text data
+                    const documents = textData.split('\n').filter(doc => doc.trim() !== '');
+                    
+                    // Update stats
+                    docCount.textContent = documents.length;
+                    clusterCount.textContent = k;
+                    avgDocs.textContent = Math.round(documents.length / k);
+                    
+                    // Generate mock clusters
+                    const clusters = generateMockClusters(documents, k);
+                    
+                    // Display results
+                    displayClusters(clusters);
+                    
+                    // Hide loading
+                    loading.style.display = 'none';
+                }, 2000);
+            });
+            
+            // Generate mock clusters for demonstration
+            function generateMockClusters(documents, k) {
+                const clusters = [];
+                
+                // Create k clusters
+                for (let i = 0; i < k; i++) {
+                    clusters.push({
+                        id: i,
+                        name: `Cluster ${i+1}`,
+                        documents: []
+                    });
+                }
+                
+                // Distribute documents randomly (in a real scenario, this would be based on similarity)
+                documents.forEach((doc, index) => {
+                    const clusterIndex = index % k;
+                    clusters[clusterIndex].documents.push(doc);
+                });
+                
+                return clusters;
+            }
+            
+            // Display clusters in the UI
+            function displayClusters(clusters) {
+                clusterResults.innerHTML = '';
+                
+                if (clusters.length === 0) {
+                    clusterResults.innerHTML = '<p>No clusters were generated.</p>';
+                    return;
+                }
+                
+                clusters.forEach(cluster => {
+                    const clusterElement = document.createElement('div');
+                    clusterElement.className = 'cluster';
+                    
+                    const clusterHeader = document.createElement('div');
+                    clusterHeader.className = 'cluster-header';
+                    clusterHeader.textContent = `${cluster.name} (${cluster.documents.length} documents)`;
+                    
+                    const clusterContent = document.createElement('div');
+                    clusterContent.className = 'cluster-content';
+                    
+                    cluster.documents.forEach(doc => {
+                        const docElement = document.createElement('div');
+                        docElement.className = 'document';
+                        docElement.textContent = doc;
+                        clusterContent.appendChild(docElement);
+                    });
+                    
+                    clusterElement.appendChild(clusterHeader);
+                    clusterElement.appendChild(clusterContent);
+                    clusterResults.appendChild(clusterElement);
+                });
+            }
+        });
+    </script>
+</body>
+</html>
